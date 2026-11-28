@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>プロジェクト羅針盤</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Zen+Kaku+Gothic+New:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F5F4EF;--surface:#FFFFFF;--surface2:#FAFAF7;--border:#E3E1D9;--ink:#1B1C1E;--muted:#5F6168;--accent:#2F45C9;--onAccent:#FFFFFF;--accentSoft:#F2F4FD;--accentBorder:#DCE0F7;--chip:#F1F1EE;--obsBg:#EFEAF9;--obsFg:#4A2FA0;--aiBg:#FBF1E4;--aiBorder:#F0E2CC;--aiFg:#7A3F06;--track:#E8E6DF;--doneFg:#6E7077;--line:#EEEDE7;--errBg:#FDECEC;--errFg:#9B1C1C}
+[data-theme=dark]{--bg:#141518;--surface:#1D1F23;--surface2:#24272C;--border:#353840;--ink:#ECECE8;--muted:#A6A8AF;--accent:#93A1FF;--onAccent:#10142E;--accentSoft:#232947;--accentBorder:#3B4583;--chip:#2C2E34;--obsBg:#2D2541;--obsFg:#C9B9F6;--aiBg:#382A1B;--aiBorder:#54402A;--aiFg:#F3C995;--track:#30333A;--doneFg:#8D8F96;--line:#2C2F35;--errBg:#3A1E1E;--errFg:#F4B4B4}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Noto Sans JP',sans-serif;font-size:14px;line-height:1.6}
+button{font-family:inherit;cursor:pointer;color:inherit}
+a{color:var(--accent)}
+h1,h2,h3{margin:0}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px}
+.muted{color:var(--muted)}
+.small{font-size:12px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:2px 9px;border-radius:999px;font-size:11px;white-space:nowrap}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 14px;border:1px solid var(--border);border-radius:8px;background:var(--surface2);font-size:13px;font-weight:500;text-decoration:none;color:var(--ink)}
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:16px 32px;border-bottom:1px solid var(--border);background:var(--surface)}
+.wrap{display:flex;flex-wrap:wrap;gap:24px;padding:24px 32px;max-width:1440px;margin:0 auto}
+nav{flex:1 1 240px;max-width:100%;display:flex;flex-direction:column;gap:8px}
+.pj{display:flex;flex-direction:column;gap:8px;text-align:left;padding:14px 16px;border-radius:10px;border:1px solid var(--border);background:transparent}
+.pj[aria-current=true]{border-color:var(--accent);background:var(--surface)}
+.bar{display:block;width:100%;height:6px;border-radius:3px;background:var(--track);overflow:hidden}
+.bar>span{display:block;height:6px;background:var(--accent)}
+main{flex:999 1 560px;min-width:0;display:flex;flex-direction:column;gap:20px}
+.steps{display:flex;flex-wrap:wrap;gap:10px}
+.step{flex:1 1 140px;display:flex;flex-direction:column;gap:6px;padding:12px 14px;border-radius:10px;border:1px solid var(--border);background:var(--surface)}
+.step.now{border-color:var(--accent);background:var(--accentSoft)}
+.step.done{background:var(--surface2)}
+.dot{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;font-size:12px;font-weight:700;background:var(--track);color:var(--muted)}
+.step.now .dot,.step.done .dot{background:var(--accent);color:var(--onAccent)}
+.todo{display:flex;align-items:center;gap:12px;padding:12px 4px;border-top:1px solid var(--line);cursor:pointer;min-height:44px}
+.todo input{width:20px;height:20px;margin:0;flex-shrink:0;accent-color:var(--accent);cursor:pointer}
+.todo.is-done .t{color:var(--doneFg);text-decoration:line-through}
+.src-ai{background:var(--aiBg);color:var(--aiFg)}
+.src-me{background:var(--chip);color:var(--ink)}
+.sug{padding:12px 14px;border-radius:10px;background:var(--aiBg);border:1px solid var(--aiBorder)}
+.sug .why{font-size:12px;color:var(--aiFg);margin-top:2px}
+.btn-primary{min-height:40px;padding:0 14px;border:none;border-radius:8px;background:var(--accent);color:var(--onAccent);font-size:12px;font-weight:700}
+.btn-ghost{min-height:40px;padding:0 14px;border:1px solid var(--aiBorder);border-radius:8px;background:transparent;color:var(--aiFg);font-size:12px}
+.row{display:flex;gap:10px;font-size:13px}
+.row>span:first-child{width:72px;color:var(--muted);flex-shrink:0}
+.banner{padding:10px 14px;border-radius:8px;font-size:13px}
+.err{background:var(--errBg);color:var(--errFg)}
+.ok{background:var(--accentSoft);color:var(--accent)}
+.empty{font-size:13px;color:var(--muted);padding:8px 0}
+.av{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:50%;flex-shrink:0;font-size:13px;font-weight:700;background:var(--accentSoft);color:var(--accent)}
+button:disabled{opacity:.5;cursor:wait}
+@media (max-width:760px){header{padding:12px 16px}.wrap{padding:16px;gap:16px}#banner{padding:0 16px!important}nav{flex-basis:100%}#projectList{flex-direction:row!important;overflow-x:auto;padding-bottom:4px;scroll-snap-type:x mandatory}#projectList .pj{flex:0 0 230px;scroll-snap-align:start}.navnote{display:none}main section{padding:16px!important}h1{font-size:22px!important}.hide-sm{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <div style="display:flex;align-items:center;gap:12px">
+    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:var(--accent)"><circle cx="12" cy="12" r="10"></circle><path d="M16 8l-2.5 5.5L8 16l2.5-5.5z"></path></svg>
+    <div>
+      <div style="font-family:'Zen Kaku Gothic New',sans-serif;font-size:20px;font-weight:700;line-height:1.2">プロジェクト羅針盤</div>
+      <div class="small muted">ゴール・ステップ・ToDoを一目で</div>
+    </div>
+  </div>
+  <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px">
+    <span class="chip" style="background:var(--chip);font-size:12px;padding:6px 12px" id="notionChip">Notion 読み込み中…</span>
+    <span class="chip" style="background:var(--obsBg);color:var(--obsFg);font-size:12px;padding:6px 12px" id="obsChip">Obsidian</span>
+    <span class="small muted hide-sm" id="syncedAt"></span>
+    <button class="btn" type="button" id="syncBtn">今すぐ同期</button>
+    <a class="btn" href="https://calendar.google.com/calendar/r/day" target="_blank" rel="noopener noreferrer">Googleカレンダー ↗</a>
+    <button class="btn" type="button" id="themeBtn" aria-label="ダークモード切り替え">ダーク</button>
+  </div>
+</header>
+
+<div id="banner" style="max-width:1440px;margin:16px auto 0;padding:0 32px"></div>
+
+<div class="wrap">
+  <nav aria-label="プロジェクト一覧">
+    <div class="small muted" style="font-weight:700;letter-spacing:.06em;padding:0 4px">プロジェクト</div>
+    <div id="projectList" style="display:flex;flex-direction:column;gap:8px"></div>
+    <div class="small muted navnote" style="margin-top:8px;padding:12px 14px;border-radius:10px;border:1px dashed var(--border)">Notionの「プロジェクト」DB（完了以外）が並びます</div>
+  </nav>
+  <main id="main"><div class="card" style="padding:24px">読み込み中…</div></main>
+</div>
+
+<script>
+(function () {
+  const $ = (s) => document.querySelector(s);
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const md = (d) => (d ? d.slice(5).replace('-', '/') : '');
+  let data = null, sel = null, toast = '';
+
+  // テーマ(この PC のブラウザに覚えておく)
+  function applyTheme(t) {
+    document.documentElement.dataset.theme = t;
+    $('#themeBtn').textContent = t === 'dark' ? 'ライト' : 'ダーク';
+    try { localStorage.setItem('compass-theme', t); } catch (e) {}
+  }
+  let saved = 'light';
+  try { saved = localStorage.getItem('compass-theme') || 'light'; } catch (e) {}
+  applyTheme(saved);
+  $('#themeBtn').onclick = () => applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+  $('#syncBtn').onclick = () => load();
+
+  function banner(html, cls) { $('#banner').innerHTML = html ? '<div class="banner ' + cls + '">' + html + '</div>' : ''; }
+
+  async function load() {
+    $('#syncBtn').disabled = true;
+    try {
+      const r = await fetch('/api/data');
+      const j = await r.json();
+      if (j.setupNeeded) {
+        banner('Notionのトークンがまだ設定されていません。Cloudflare の環境変数 <b>NOTION_TOKEN</b> を設定してください。', 'err');
+        $('#notionChip').textContent = 'Notion 未設定';
+        $('#main').innerHTML = '';
+        return;
+      }
+      if (!r.ok) throw new Error(j.error || '読み込みに失敗しました');
+      data = j;
+      if (!sel || !data.projects.find((p) => p.id === sel)) sel = (data.projects[0] || {}).id;
+      $('#notionChip').textContent = 'Notion 同期済み';
+      $('#obsChip').textContent = data.obsidianStatus === 'web' ? 'Web版' : data.obsidianStatus === 'ok' ? 'Obsidian 読み込み済み' : 'Obsidian 未接続';
+      $('#obsChip').title = data.obsidianStatus === 'ok' ? '' : data.obsidianStatus;
+      $('#syncedAt').textContent = '最終同期 ' + new Date(data.syncedAt).toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' });
+      banner('', '');
+      render();
+    } catch (e) {
+      banner(esc(e.message), 'err');
+      $('#notionChip').textContent = 'Notion エラー';
+    } finally {
+      $('#syncBtn').disabled = false;
+    }
+  }
+
+  const pct = (p) => { const n = p.open.length + p.done.length; return n ? Math.round((p.done.length / n) * 100) : 0; };
+  const nowStep = (p) => { const s = p.steps.find((x) => x.st === 'now'); return s ? s.name : (p.steps.length ? '' : 'ステップ未設定'); };
+
+  function render() {
+    $('#projectList').innerHTML = data.projects.map((p) =>
+      '<button type="button" class="pj" data-id="' + p.id + '" aria-current="' + (p.id === sel) + '">' +
+      '<span style="display:flex;justify-content:space-between;gap:8px;width:100%"><b style="font-size:14px">' + esc(p.name) + '</b><span class="small muted">' + pct(p) + '%</span></span>' +
+      '<span class="bar"><span style="width:' + pct(p) + '%"></span></span>' +
+      '<span class="small muted" style="display:flex;justify-content:space-between;gap:8px;width:100%"><span>' + esc(nowStep(p) ? 'いま：' + nowStep(p) : '') + '</span>' +
+      (p.pending.length ? '<span style="color:var(--aiFg)">承認待ち ' + p.pending.length + '</span>' : '') + '</span></button>'
+    ).join('') || '<div class="empty">進行中のプロジェクトがありません</div>';
+    document.querySelectorAll('.pj').forEach((b) => (b.onclick = () => { sel = b.dataset.id; toast = ''; render(); }));
+
+    const p = data.projects.find((x) => x.id === sel);
+    if (!p) { $('#main').innerHTML = ''; return; }
+    const LABEL = { done: '完了', now: '進行中', next: 'これから' };
+    const ob = p.obsidian;
+
+    $('#main').innerHTML =
+      // ゴール
+      '<section class="card" style="padding:24px 28px;display:flex;flex-direction:column;gap:16px">' +
+        '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:12px">' +
+          '<div><div class="small muted">' + esc([p.category, p.status].filter(Boolean).join(' · ')) + '</div>' +
+          '<h1 style="font-family:\'Zen Kaku Gothic New\',sans-serif;font-size:28px;line-height:1.3">' + esc(p.name) + '</h1>' +
+          '<a class="small" href="' + esc(p.url) + '" target="_blank" rel="noopener noreferrer">Notionで開く ↗</a></div>' +
+          '<div style="text-align:right"><div style="font-size:28px;font-weight:700;line-height:1;color:var(--accent)">' + pct(p) + '%</div>' +
+          '<div class="small muted">ToDo ' + p.done.length + '/' + (p.open.length + p.done.length) + ' 完了</div></div>' +
+        '</div>' +
+        '<div style="display:flex;flex-wrap:wrap;gap:16px">' +
+          '<div style="flex:2 1 320px;padding:16px 18px;border-radius:10px;background:var(--accentSoft);border:1px solid var(--accentBorder)">' +
+            '<div class="small" style="font-weight:700;color:var(--accent)">ゴール</div>' +
+            '<div style="font-size:17px;font-weight:700;margin-top:4px">' + (esc(p.goal) || '<span class="muted">未設定（秘書に「○○のゴールを考えて」と頼めます）</span>') + '</div></div>' +
+          '<div style="flex:1 1 240px;padding:16px 18px;border-radius:10px;background:var(--surface2);border:1px solid var(--border)">' +
+            '<div class="small muted" style="font-weight:700">完了の目安</div>' +
+            '<div style="margin-top:4px;white-space:pre-line">' + (esc(p.doneDef) || '<span class="muted">未設定</span>') + '</div></div>' +
+        '</div>' +
+        (p.nextAction ? '<div class="small"><span class="muted">次の一手：</span>' + esc(p.nextAction) + '</div>' : '') +
+      '</section>' +
+
+      // ステップ
+      '<section class="card" style="padding:20px 28px" aria-label="ステップ">' +
+        '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:14px">' +
+          '<h2 style="font-size:16px">ゴールまでのステップ</h2><span class="small muted">Notion「プロジェクト」DBに保存済み（固定）</span></div>' +
+        (p.steps.length ? '<div class="steps">' + p.steps.map((s, i) =>
+          '<div class="step ' + s.st + '"><div style="display:flex;align-items:center;gap:8px"><span class="dot">' + (i + 1) + '</span>' +
+          '<span class="small" style="font-weight:700;color:' + (s.st === 'now' ? 'var(--accent)' : 'var(--muted)') + '">' + LABEL[s.st] + '</span></div>' +
+          '<div style="font-weight:700">' + esc(s.name) + '</div></div>').join('') + '</div>'
+        : '<div class="empty">ステップが未設定です。秘書に「○○のステップを考えて」と頼むと入ります</div>') +
+        '<div class="small muted" style="margin-top:12px">見直したいときだけ秘書に「ステップを見直して」と頼んでください</div>' +
+      '</section>' +
+
+      '<div style="display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start">' +
+        // ToDo
+        '<section class="card" style="flex:3 1 420px;min-width:0;padding:20px 24px" aria-label="ToDo">' +
+          '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px">' +
+            '<h2 style="font-size:16px">ToDo' + (nowStep(p) ? '（' + esc(nowStep(p)) + '）' : '') + '</h2>' +
+            '<span class="small muted">チェックで Notion の「完了」に反映</span></div>' +
+          '<div class="small muted" style="display:flex;flex-wrap:wrap;gap:14px;margin-bottom:8px">' +
+            '<span><span class="chip src-me">指示</span> 自分が頼んだもの</span><span><span class="chip src-ai">AI提案</span> 許可して追加したもの</span></div>' +
+          (toast ? '<div class="banner ok" role="status" style="margin-bottom:8px">' + esc(toast) + '</div>' : '') +
+          (p.open.length ? p.open.map((t) => todoRow(t, false)).join('') : '<div class="empty">未完了のToDoはありません</div>') +
+          '<div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border)">' +
+            '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px">' +
+              '<h3 style="font-size:14px">完了したToDo</h3><span class="small muted">' + p.done.length + '件 · 新しい順</span></div>' +
+            '<div style="max-height:260px;overflow-y:auto">' +
+              (p.done.length ? p.done.map((t) => todoRow(t, true)).join('') : '<div class="empty">まだありません</div>') +
+            '</div></div>' +
+        '</section>' +
+
+        '<aside style="flex:2 1 300px;min-width:0;display:flex;flex-direction:column;gap:16px">' +
+          // 承認待ち
+          '<section class="card" style="padding:20px 22px" aria-label="承認待ち">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2 style="font-size:16px">AIの提案（承認待ち）</h2>' +
+            '<span class="chip src-ai" style="font-weight:700">' + p.pending.length + '件</span></div>' +
+            '<div class="small muted" style="margin:4px 0 12px">許可したものだけ ToDo になります</div>' +
+            (p.pending.length ? '<div style="display:flex;flex-direction:column;gap:10px">' + p.pending.map((s) =>
+              '<div class="sug"><div style="font-weight:700">' + esc(s.text) + '</div>' + (s.why ? '<div class="why">' + esc(s.why) + '</div>' : '') +
+              '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">' +
+              '<button type="button" class="btn-primary" data-act="approve" data-id="' + s.id + '" data-text="' + esc(s.text) + '">許可して ToDo へ</button>' +
+              '<button type="button" class="btn-ghost" data-act="reject" data-id="' + s.id + '">見送る</button></div></div>').join('') + '</div>'
+            : '<div class="empty">承認待ちの提案はありません</div>') +
+          '</section>' +
+          // 関係者
+          '<section class="card" style="padding:20px 22px" aria-label="関係者">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2 style="font-size:16px">関係者</h2><span class="small muted">' + p.people.length + '人</span></div>' +
+            '<div class="small muted" style="margin:4px 0 10px">Notion「プロジェクト」の関係者欄から</div>' +
+            (p.people.length ? p.people.map((n) =>
+              '<div style="display:flex;align-items:center;gap:12px;padding:8px 0;border-top:1px solid var(--line)"><span class="av" aria-hidden="true">' + esc(n.charAt(0)) + '</span><b>' + esc(n) + '</b></div>').join('')
+            : '<div class="empty">関係者欄が空です。秘書に「関係者を洗い出して」と頼めます</div>') +
+          '</section>' +
+          // データの流れ
+          '<section class="card" style="padding:18px 22px;display:flex;flex-direction:column;gap:8px">' +
+            '<h2 style="font-size:14px">データの流れ</h2>' +
+            '<div class="row"><span>Notion</span><span>ToDoリスト・プロジェクトDB（正本）</span></div>' +
+            '<div class="row"><span>Obsidian</span><span>' + (ob ? '<a href="' + esc(ob.openUrl) + '">' + esc(ob.relPath) + '</a>（更新 ' + esc(md(ob.updated)) + '）' + (ob.excerpt ? '<br><span class="small muted">' + esc(ob.excerpt) + '</span>' : '') : '<span class="muted">' + (data.obsidianStatus === 'web' ? 'Web版ではノートを読みません（PC版で表示）' : data.obsidianStatus === 'ok' ? '対応するノートなし' : '未接続') + '</span>') + '</span></div>' +
+            '<div class="row"><span>秘書</span><span>指示はそのまま登録、提案は「承認待ち」で届く</span></div>' +
+            '<div class="row"><span>予定</span><span><a href="https://calendar.google.com/calendar/r/day" target="_blank" rel="noopener noreferrer">Googleカレンダーで今日の予定を開く</a></span></div>' +
+          '</section>' +
+        '</aside>' +
+      '</div>';
+
+    document.querySelectorAll('.todo input').forEach((cb) => (cb.onchange = () => act(cb.dataset.id, 'toggle', { done: cb.checked }, cb)));
+    document.querySelectorAll('[data-act]').forEach((b) => (b.onclick = () => act(b.dataset.id, b.dataset.act, {}, b)));
+  }
+
+  function todoRow(t, isDone) {
+    const date = isDone ? md(t.doneAt) : (t.due ? '期限 ' + md(t.due) : '');
+    return '<label class="todo' + (isDone ? ' is-done' : '') + '">' +
+      '<input type="checkbox" data-id="' + t.id + '"' + (isDone ? ' checked' : '') + '>' +
+      '<span class="t" style="flex:1;min-width:0">' + esc(t.text) + (t.status === '対応中' || t.status === '対応待' ? ' <span class="chip src-me">' + esc(t.status) + '</span>' : '') + '</span>' +
+      '<span class="small muted" style="white-space:nowrap">' + esc(date) + '</span>' +
+      '<span class="chip ' + (t.src === 'AI提案' ? 'src-ai">AI提案' : 'src-me">指示') + '</span></label>';
+  }
+
+  // 操作 → サーバー経由で Notion を更新 → 画面の中身を差し替え
+  async function act(id, action, body, el) {
+    el.disabled = true;
+    try {
+      const r = await fetch('/api/todo/' + id + '/' + action, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.error || '更新に失敗しました');
+      const p = data.projects.find((x) => x.id === sel);
+      const today = new Date().toLocaleDateString('sv-SE');
+      if (action === 'toggle') {
+        if (body.done) {
+          const i = p.open.findIndex((t) => t.id === id);
+          if (i >= 0) { const [t] = p.open.splice(i, 1); t.status = '完了'; t.doneAt = today; p.done.unshift(t); }
+        } else {
+          const i = p.done.findIndex((t) => t.id === id);
+          if (i >= 0) { const [t] = p.done.splice(i, 1); t.status = '未着手'; p.open.push(t); }
+        }
+        toast = '';
+      } else {
+        const i = p.pending.findIndex((t) => t.id === id);
+        const [t] = p.pending.splice(i, 1);
+        if (action === 'approve') { t.status = '未着手'; t.src = 'AI提案'; p.open.push(t); toast = '「' + t.text + '」を ToDo に追加しました'; }
+        else toast = '';
+      }
+      render();
+    } catch (e) {
+      banner(esc(e.message), 'err');
+      if (el.type === 'checkbox') el.checked = !el.checked;
+      el.disabled = false;
+    }
+  }
+
+  load();
+})();
+</script>
+</body>
+</html>
