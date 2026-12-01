@@ -202,17 +202,17 @@ button:disabled{opacity:.5;cursor:wait}
         // ToDo
         '<section class="card" style="flex:3 1 420px;min-width:0;padding:20px 24px" aria-label="ToDo">' +
           '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px">' +
-            '<h2 style="font-size:16px">ToDo' + (nowStep(p) ? '（' + esc(nowStep(p)) + '）' : '') + '</h2>' +
+            '<h2 style="font-size:16px">自分が今やること' + '<span class="small muted" style="font-weight:400;margin-left:6px">' + doing.length + '件</span></h2>' +
             '<span class="small muted">チェックで Notion の「完了」に反映</span></div>' +
           '<div class="small muted" style="display:flex;flex-wrap:wrap;gap:14px;margin-bottom:8px">' +
             '<span><span class="chip src-me">指示</span> 自分が頼んだもの</span><span><span class="chip src-ai">AI提案</span> 許可して追加したもの</span></div>' +
           (toast ? '<div class="banner ok" role="status" style="margin-bottom:8px">' + esc(toast) + '</div>' : '') +
-          (doing.length ? doing.map((t) => todoRow(t, false)).join('') : '<div class="empty">今やるToDoはありません</div>') +
+          (doing.length ? doing.map((t) => todoRow(t, false)).join('') : '<div class="empty">今やることはありません</div>') +
           // 対応待ち(相手の返事などを待っているもの)
           '<div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border)">' +
             '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px">' +
-              '<h3 style="font-size:14px;color:var(--aiFg)">対応待ち</h3><span class="small muted">' + waiting.length + '件 · 相手の返事などを待っているもの</span></div>' +
-            (waiting.length ? waiting.map((t) => todoRow(t, false)).join('') : '<div class="empty">対応待ちのToDoはありません</div>') +
+              '<h3 style="font-size:15px;color:var(--aiFg)">相手の返答待ち</h3><span class="small muted">' + waiting.length + '件 · 返事が来たら動くもの</span></div>' +
+            (waiting.length ? waiting.map((t) => todoRow(t, false)).join('') : '<div class="empty">返答待ちのものはありません</div>') +
           '</div>' +
           '<div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border)">' +
             '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px">' +
