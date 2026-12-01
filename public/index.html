@@ -162,6 +162,8 @@ button:disabled{opacity:.5;cursor:wait}
     if (!p) { $('#main').innerHTML = ''; return; }
     const LABEL = { done: '完了', now: '進行中', next: 'これから' };
     const ob = p.obsidian;
+    const doing = p.open.filter((t) => t.status !== '対応待');
+    const waiting = p.open.filter((t) => t.status === '対応待');
 
     $('#main').innerHTML =
       // ゴール
@@ -205,7 +207,13 @@ button:disabled{opacity:.5;cursor:wait}
           '<div class="small muted" style="display:flex;flex-wrap:wrap;gap:14px;margin-bottom:8px">' +
             '<span><span class="chip src-me">指示</span> 自分が頼んだもの</span><span><span class="chip src-ai">AI提案</span> 許可して追加したもの</span></div>' +
           (toast ? '<div class="banner ok" role="status" style="margin-bottom:8px">' + esc(toast) + '</div>' : '') +
-          (p.open.length ? p.open.map((t) => todoRow(t, false)).join('') : '<div class="empty">未完了のToDoはありません</div>') +
+          (doing.length ? doing.map((t) => todoRow(t, false)).join('') : '<div class="empty">今やるToDoはありません</div>') +
+          // 対応待ち(相手の返事などを待っているもの)
+          '<div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border)">' +
+            '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px">' +
+              '<h3 style="font-size:14px;color:var(--aiFg)">対応待ち</h3><span class="small muted">' + waiting.length + '件 · 相手の返事などを待っているもの</span></div>' +
+            (waiting.length ? waiting.map((t) => todoRow(t, false)).join('') : '<div class="empty">対応待ちのToDoはありません</div>') +
+          '</div>' +
           '<div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border)">' +
             '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px">' +
               '<h3 style="font-size:14px">完了したToDo</h3><span class="small muted">' + p.done.length + '件 · 新しい順</span></div>' +
@@ -261,7 +269,7 @@ button:disabled{opacity:.5;cursor:wait}
     const date = isDone ? md(t.doneAt) : (t.due ? '期限 ' + md(t.due) : '');
     return '<label class="todo' + (isDone ? ' is-done' : '') + '">' +
       '<input type="checkbox" data-id="' + t.id + '"' + (isDone ? ' checked' : '') + '>' +
-      '<span class="t" style="flex:1;min-width:0">' + esc(t.text) + (t.status === '対応中' || t.status === '対応待' ? ' <span class="chip src-me">' + esc(t.status) + '</span>' : '') + '</span>' +
+      '<span class="t" style="flex:1;min-width:0">' + esc(t.text) + (t.status === '対応中' ? ' <span class="chip src-me">対応中</span>' : '') + '</span>' +
       '<span class="small muted" style="white-space:nowrap">' + esc(date) + '</span>' +
       '<span class="chip ' + (t.src === 'AI提案' ? 'src-ai">AI提案' : 'src-me">指示') + '</span></label>';
   }
