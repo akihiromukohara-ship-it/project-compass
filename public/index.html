@@ -7,8 +7,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Zen+Kaku+Gothic+New:wght@700&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#F5F4EF;--surface:#FFFFFF;--surface2:#FAFAF7;--border:#E3E1D9;--ink:#1B1C1E;--muted:#5F6168;--accent:#2F45C9;--onAccent:#FFFFFF;--accentSoft:#F2F4FD;--accentBorder:#DCE0F7;--chip:#F1F1EE;--obsBg:#EFEAF9;--obsFg:#4A2FA0;--aiBg:#FBF1E4;--aiBorder:#F0E2CC;--aiFg:#7A3F06;--track:#E8E6DF;--doneFg:#6E7077;--line:#EEEDE7;--errBg:#FDECEC;--errFg:#9B1C1C}
-[data-theme=dark]{--bg:#141518;--surface:#1D1F23;--surface2:#24272C;--border:#353840;--ink:#ECECE8;--muted:#A6A8AF;--accent:#93A1FF;--onAccent:#10142E;--accentSoft:#232947;--accentBorder:#3B4583;--chip:#2C2E34;--obsBg:#2D2541;--obsFg:#C9B9F6;--aiBg:#382A1B;--aiBorder:#54402A;--aiFg:#F3C995;--track:#30333A;--doneFg:#8D8F96;--line:#2C2F35;--errBg:#3A1E1E;--errFg:#F4B4B4}
+:root{--bg:#F5F4EF;--surface:#FFFFFF;--surface2:#FAFAF7;--border:#E3E1D9;--ink:#1B1C1E;--muted:#5F6168;--accent:#2F45C9;--onAccent:#FFFFFF;--accentSoft:#F2F4FD;--accentBorder:#DCE0F7;--chip:#F1F1EE;--obsBg:#EFEAF9;--obsFg:#4A2FA0;--aiBg:#FBF1E4;--aiBorder:#F0E2CC;--aiFg:#7A3F06;--track:#E8E6DF;--doneFg:#6E7077;--line:#EEEDE7;--errBg:#FDECEC;--errFg:#9B1C1C;--warnBg:#FFF0DC;--warnFg:#8A4300;--dangerBg:#FDE8E7;--dangerFg:#B42318}
+[data-theme=dark]{--bg:#141518;--surface:#1D1F23;--surface2:#24272C;--border:#353840;--ink:#ECECE8;--muted:#A6A8AF;--accent:#93A1FF;--onAccent:#10142E;--accentSoft:#232947;--accentBorder:#3B4583;--chip:#2C2E34;--obsBg:#2D2541;--obsFg:#C9B9F6;--aiBg:#382A1B;--aiBorder:#54402A;--aiFg:#F3C995;--track:#30333A;--doneFg:#8D8F96;--line:#2C2F35;--errBg:#3A1E1E;--errFg:#F4B4B4;--warnBg:#3B2A12;--warnFg:#F5C07A;--dangerBg:#3D1C1C;--dangerFg:#F6A6A0}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:'Noto Sans JP',sans-serif;font-size:14px;line-height:1.6}
 button{font-family:inherit;cursor:pointer;color:inherit}
@@ -50,6 +50,11 @@ main{flex:999 1 560px;min-width:0;display:flex;flex-direction:column;gap:20px}
 .empty{font-size:13px;color:var(--muted);padding:8px 0}
 .av{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:50%;flex-shrink:0;font-size:13px;font-weight:700;background:var(--accentSoft);color:var(--accent)}
 button:disabled{opacity:.5;cursor:wait}
+.alert{display:inline-flex;align-items:center;gap:4px;padding:1px 8px;border-radius:999px;font-size:11px;font-weight:700;white-space:nowrap}
+.alert.danger{background:var(--dangerBg);color:var(--dangerFg)}
+.alert.warn{background:var(--warnBg);color:var(--warnFg)}
+.due.danger{color:var(--dangerFg);font-weight:700}
+.due.warn{color:var(--warnFg);font-weight:700}
 .pg{border-top:1px solid var(--line)}
 .pg>summary{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;cursor:pointer;font-size:12px;font-weight:700;color:var(--accent);list-style:none;min-height:24px}
 .pg>summary::-webkit-details-marker{display:none}
@@ -145,6 +150,19 @@ button:disabled{opacity:.5;cursor:wait}
     }
   }
 
+  // 期限の判定(今日から何日後か)。期限切れ=赤、3日以内=オレンジ
+  const SOON_DAYS = 3;
+  const todayStr = () => new Date().toLocaleDateString('sv-SE');
+  const daysLeft = (due) => due ? Math.round((new Date(due.slice(0, 10)) - new Date(todayStr())) / 86400000) : null;
+  const dueLevel = (due) => { const d = daysLeft(due); return d == null ? '' : d < 0 ? 'danger' : d <= SOON_DAYS ? 'warn' : ''; };
+  const ICON = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l10 18H2z"></path><path d="M12 10v5M12 18v.5"></path></svg>';
+  function alertBadge(p) {
+    const over = p.open.filter((t) => dueLevel(t.due) === 'danger').length;
+    const soon = p.open.filter((t) => dueLevel(t.due) === 'warn').length;
+    if (over) return '<span class="alert danger">' + ICON + '期限切れ ' + over + '</span>';
+    if (soon) return '<span class="alert warn">' + ICON + '期限近い ' + soon + '</span>';
+    return '';
+  }
   const pct = (p) => { const n = p.open.length + p.done.length; return n ? Math.round((p.done.length / n) * 100) : 0; };
   const nowStep = (p) => { const s = p.steps.find((x) => x.st === 'now'); return s ? s.name : (p.steps.length ? '' : 'ステップ未設定'); };
 
@@ -153,6 +171,7 @@ button:disabled{opacity:.5;cursor:wait}
       '<button type="button" class="pj" data-id="' + p.id + '" aria-current="' + (p.id === sel) + '">' +
       '<span style="display:flex;justify-content:space-between;gap:8px;width:100%"><b style="font-size:14px">' + esc(p.name) + '</b><span class="small muted">' + pct(p) + '%</span></span>' +
       '<span class="bar"><span style="width:' + pct(p) + '%"></span></span>' +
+      (alertBadge(p) ? '<span style="display:flex">' + alertBadge(p) + '</span>' : '') +
       '<span class="small muted" style="display:flex;justify-content:space-between;gap:8px;width:100%"><span>' + esc(nowStep(p) ? 'いま：' + nowStep(p) : '') + '</span>' +
       (p.pending.length ? '<span style="color:var(--aiFg)">承認待ち ' + p.pending.length + '</span>' : '') + '</span></button>'
     ).join('') || '<div class="empty">進行中のプロジェクトがありません</div>';
@@ -267,10 +286,11 @@ button:disabled{opacity:.5;cursor:wait}
 
   function todoRow(t, isDone) {
     const date = isDone ? md(t.doneAt) : (t.due ? '期限 ' + md(t.due) : '');
+    const lv = isDone ? '' : dueLevel(t.due);
     return '<label class="todo' + (isDone ? ' is-done' : '') + '">' +
       '<input type="checkbox" data-id="' + t.id + '"' + (isDone ? ' checked' : '') + '>' +
       '<span class="t" style="flex:1;min-width:0">' + esc(t.text) + (t.status === '対応中' ? ' <span class="chip src-me">対応中</span>' : '') + '</span>' +
-      '<span class="small muted" style="white-space:nowrap">' + esc(date) + '</span>' +
+      '<span class="small muted due ' + lv + '" style="white-space:nowrap">' + (lv ? ICON + ' ' : '') + esc(date) + '</span>' +
       '<span class="chip ' + (t.src === 'AI提案' ? 'src-ai">AI提案' : 'src-me">指示') + '</span></label>';
   }
 
