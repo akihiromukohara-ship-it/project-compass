@@ -50,6 +50,14 @@ main{flex:999 1 560px;min-width:0;display:flex;flex-direction:column;gap:20px}
 .empty{font-size:13px;color:var(--muted);padding:8px 0}
 .av{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:50%;flex-shrink:0;font-size:13px;font-weight:700;background:var(--accentSoft);color:var(--accent)}
 button:disabled{opacity:.5;cursor:wait}
+.steps-wrap{padding:0 4px 10px 36px;margin-top:-6px}
+.steps-btn{display:inline-flex;align-items:center;gap:8px;min-height:32px;padding:0 10px;border:1px solid var(--border);border-radius:999px;background:var(--surface2);font-size:12px;color:var(--muted)}
+.steps-bar{display:inline-block;width:48px;height:4px;border-radius:2px;background:var(--track);overflow:hidden}
+.steps-bar>span{display:block;height:4px;background:var(--accent)}
+.steps-list{margin-top:6px;border-left:2px solid var(--line);padding-left:12px}
+.step-item{display:flex;align-items:center;gap:10px;min-height:36px;font-size:13px;cursor:pointer}
+.step-item input{width:18px;height:18px;margin:0;accent-color:var(--accent);flex-shrink:0;cursor:pointer}
+.step-item.is-done span{color:var(--doneFg);text-decoration:line-through}
 .alert{display:inline-flex;align-items:center;gap:4px;padding:1px 8px;border-radius:999px;font-size:11px;font-weight:700;white-space:nowrap}
 .alert.danger{background:var(--dangerBg);color:var(--dangerFg)}
 .alert.warn{background:var(--warnBg);color:var(--warnFg)}
@@ -107,6 +115,8 @@ button:disabled{opacity:.5;cursor:wait}
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const md = (d) => (d ? d.slice(5).replace('-', '/') : '');
   let data = null, sel = null, toast = '';
+  let stepsCache = {};            // ToDoのid → 作業手順の配列(null=読み込み中)
+  const openSteps = new Set();    // 手順を開いているToDoのid
 
   // テーマ(この PC のブラウザに覚えておく)
   function applyTheme(t) {
@@ -135,6 +145,7 @@ button:disabled{opacity:.5;cursor:wait}
       }
       if (!r.ok) throw new Error(j.error || '読み込みに失敗しました');
       data = j;
+      stepsCache = {};
       if (!sel || !data.projects.find((p) => p.id === sel)) sel = (data.projects[0] || {}).id;
       $('#notionChip').textContent = 'Notion 同期済み';
       $('#obsChip').textContent = data.obsidianStatus === 'web' ? 'Web版' : data.obsidianStatus === 'ok' ? 'Obsidian 読み込み済み' : 'Obsidian 未接続';
@@ -281,7 +292,61 @@ button:disabled{opacity:.5;cursor:wait}
       '</div>';
 
     document.querySelectorAll('.todo input').forEach((cb) => (cb.onchange = () => act(cb.dataset.id, 'toggle', { done: cb.checked }, cb)));
+    document.querySelectorAll('[data-steps-toggle]').forEach((b) => (b.onclick = () => {
+      const id = b.dataset.stepsToggle;
+      openSteps.has(id) ? openSteps.delete(id) : openSteps.add(id);
+      render();
+    }));
+    document.querySelectorAll('.step-item input').forEach((cb) => (cb.onchange = () => toggleStep(cb.dataset.todo, cb.dataset.step, cb.checked, cb)));
+    loadSteps(p);
     document.querySelectorAll('[data-act]').forEach((b) => (b.onclick = () => act(b.dataset.id, b.dataset.act, {}, b)));
+  }
+
+  // ToDoの下に出す作業手順(本文にチェックボックスがあるときだけ)
+  function stepsBlock(t) {
+    const st = stepsCache[t.id];
+    if (!st || !st.length) return '';
+    const done = st.filter((x) => x.checked).length;
+    const open = openSteps.has(t.id);
+    return '<div class="steps-wrap">' +
+      '<button type="button" class="steps-btn" data-steps-toggle="' + t.id + '" aria-expanded="' + open + '">' +
+        (open ? '▾' : '▸') + ' 作業 ' + done + '/' + st.length +
+        '<span class="steps-bar"><span style="width:' + Math.round((done / st.length) * 100) + '%"></span></span></button>' +
+      (open ? '<div class="steps-list">' + st.map((x) =>
+        '<label class="step-item' + (x.checked ? ' is-done' : '') + '"><input type="checkbox" data-todo="' + t.id + '" data-step="' + x.id + '"' + (x.checked ? ' checked' : '') + '><span>' + esc(x.text) + '</span></label>').join('') + '</div>' : '') +
+    '</div>';
+  }
+
+  // 選んだプロジェクトの未完了ToDoの手順を、まだ読んでいないものだけ読む
+  async function loadSteps(p) {
+    const ids = p.open.map((t) => t.id).filter((id) => !(id in stepsCache));
+    if (!ids.length) return;
+    ids.forEach((id) => (stepsCache[id] = null));
+    try {
+      const r = await fetch('/api/steps?ids=' + ids.join(','));
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.error || '手順の読み込みに失敗しました');
+      Object.assign(stepsCache, j.steps);
+      if (Object.values(j.steps).some((a) => a.length)) render();
+    } catch (e) {
+      ids.forEach((id) => delete stepsCache[id]);
+    }
+  }
+
+  async function toggleStep(todoId, stepId, checked, el) {
+    el.disabled = true;
+    try {
+      const r = await fetch('/api/step/' + stepId, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ checked }) });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.error || '更新に失敗しました');
+      const x = (stepsCache[todoId] || []).find((s) => s.id === stepId);
+      if (x) x.checked = checked;
+      render();
+    } catch (e) {
+      banner(esc(e.message), 'err');
+      el.checked = !checked;
+      el.disabled = false;
+    }
   }
 
   function todoRow(t, isDone) {
@@ -291,7 +356,8 @@ button:disabled{opacity:.5;cursor:wait}
       '<input type="checkbox" data-id="' + t.id + '"' + (isDone ? ' checked' : '') + '>' +
       '<span class="t" style="flex:1;min-width:0">' + esc(t.text) + (t.status === '対応中' ? ' <span class="chip src-me">対応中</span>' : '') + '</span>' +
       '<span class="small muted due ' + lv + '" style="white-space:nowrap">' + (lv ? ICON + ' ' : '') + esc(date) + '</span>' +
-      '<span class="chip ' + (t.src === 'AI提案' ? 'src-ai">AI提案' : 'src-me">指示') + '</span></label>';
+      '<span class="chip ' + (t.src === 'AI提案' ? 'src-ai">AI提案' : 'src-me">指示') + '</span></label>' +
+      (isDone ? '' : stepsBlock(t));
   }
 
   // 操作 → サーバー経由で Notion を更新 → 画面の中身を差し替え
